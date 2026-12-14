@@ -138,12 +138,40 @@ export function drawFish(ctx, x, y, len, dir, sp, t, opts = {}) {
       ctx.fill();
     }
   }
+  // Scale arcs catching the light, row over row
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = Math.max(1, len * 0.008);
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 7; col++) {
+      const sx = len * (0.26 - col * 0.09) + (row % 2) * len * 0.045;
+      const sy = -h * 0.32 + row * h * 0.2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, len * 0.045, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+  }
   // Shine along the back
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   ctx.beginPath();
   ctx.ellipse(len * 0.08, -h * 0.3, len * 0.3, h * 0.1, -0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  // Lateral line and a soft ink outline so the fish reads at any size
+  ctx.strokeStyle = rgb(mixColor(body, [24, 40, 56], 0.45), 0.55);
+  ctx.lineWidth = Math.max(1.2, len * 0.01);
+  ctx.beginPath();
+  ctx.moveTo(len * 0.42, -h * 0.04);
+  ctx.quadraticCurveTo(0, h * 0.06, -len * 0.38, 0);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(16,36,52,0.4)';
+  ctx.lineWidth = Math.max(1.4, len * 0.012);
+  ctx.beginPath();
+  ctx.moveTo(len * 0.5, 0);
+  ctx.quadraticCurveTo(len * 0.3, -h * 0.52, -len * 0.05, -h * 0.5);
+  ctx.quadraticCurveTo(-len * 0.36, -h * 0.42, -len * 0.4, 0);
+  ctx.quadraticCurveTo(-len * 0.36, h * 0.42, -len * 0.05, h * 0.5);
+  ctx.quadraticCurveTo(len * 0.3, h * 0.52, len * 0.5, 0);
+  ctx.stroke();
   // Gill curve and pectoral fin
   ctx.strokeStyle = rgb(mixColor(body, [30, 30, 40], 0.4), 0.7);
   ctx.lineWidth = Math.max(1.5, len * 0.014);
@@ -171,13 +199,28 @@ export function drawFish(ctx, x, y, len, dir, sp, t, opts = {}) {
   ctx.restore();
 }
 
-function cloud(ctx, x, y, s, color, alpha) {
-  ctx.fillStyle = rgb(color, alpha);
+function cloud(ctx, x, y, s, color, alpha, warm) {
   const puffs = [[0, 0, 46], [42, 8, 34], [-44, 10, 32], [14, -16, 34], [-16, -12, 28]];
+  // Shaded belly first, then the lit tops, then a warm rim at golden hour
+  ctx.fillStyle = rgb(mixColor(color, [96, 120, 160], 0.42), alpha * 0.85);
+  for (const [px, py, pr] of puffs) {
+    ctx.beginPath();
+    ctx.ellipse(x + px * s, y + (py + 9) * s, pr * s, pr * 0.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = rgb(color, alpha);
   for (const [px, py, pr] of puffs) {
     ctx.beginPath();
     ctx.ellipse(x + px * s, y + py * s, pr * s, pr * 0.52 * s, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (warm > 0.05) {
+    ctx.fillStyle = `rgba(255,190,130,${0.4 * warm * alpha})`;
+    for (const [px, py, pr] of puffs) {
+      ctx.beginPath();
+      ctx.ellipse(x + px * s, y + (py + 13) * s, pr * 0.92 * s, pr * 0.3 * s, 0, 0, Math.PI);
+      ctx.fill();
+    }
   }
 }
 
@@ -243,6 +286,11 @@ function angler(ctx, g, t) {
   const shX = hipX + 8 + lean * 16, shY = hipY - 52;
   const headX = shX + 6, headY = shY - 26;
   ctx.lineCap = 'round';
+  // Contact shadow grounding the angler on the deck
+  ctx.fillStyle = 'rgba(40,26,16,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(feetX + 4, feetY + 3, 46, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
   // Legs and boots
   ctx.strokeStyle = '#3d4a63'; ctx.lineWidth = 15;
   ctx.beginPath(); ctx.moveTo(hipX - 4, hipY); ctx.lineTo(feetX - 16, feetY - 12); ctx.stroke();
@@ -399,9 +447,10 @@ export function paintCove(ctx, g, t) {
   // Clouds drifting; rain weather greys them
   const grey = g.weather.id === 'rain' ? [118, 130, 146] : [255, 255, 255];
   const cloudAlpha = g.weather.id === 'sun' ? 0.85 : 0.95;
+  const golden = clamp(1 - Math.abs(g.hour - 18.1) / 2.6, 0, 1) + clamp(1 - Math.abs(g.hour - 6.8) / 1.8, 0, 1);
   for (let i = 0; i < 5; i++) {
     const cx = ((i * 260 + t * (6 + i * 2.2)) % (W + 260)) - 130;
-    cloud(ctx, cx, 108 + (i % 3) * 44, 0.8 + (i % 2) * 0.35, grey, cloudAlpha);
+    cloud(ctx, cx, 108 + (i % 3) * 44, 0.8 + (i % 2) * 0.35, grey, cloudAlpha, clamp(golden, 0, 1));
   }
   // Birds
   ctx.strokeStyle = 'rgba(30,48,66,0.75)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
@@ -422,13 +471,39 @@ export function paintCove(ctx, g, t) {
   const peaks = [[0, 268], [110, 196], [210, 252], [330, 172], [450, 244], [560, 188], [680, 256], [790, 206], [W, 262], [W, waterY]];
   for (const [px, py] of peaks) ctx.lineTo(px, py);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  // Shaded east faces and lit west faces give the range its facets
+  const facet = (px, py, vx, vy, shade) => {
+    ctx.fillStyle = rgb(mixColor(pal.hillFar, shade, 0.38), 0.9);
+    ctx.beginPath();
+    ctx.moveTo(px, py); ctx.lineTo(vx, vy); ctx.lineTo(vx, waterY); ctx.lineTo(px, waterY);
+    ctx.closePath(); ctx.fill();
+  };
+  facet(110, 196, 210, 252, [30, 44, 78]);
+  facet(330, 172, 450, 244, [30, 44, 78]);
+  facet(560, 188, 680, 256, [30, 44, 78]);
+  facet(790, 206, W, 262, [30, 44, 78]);
+  facet(0, 268, 110, 196, [255, 226, 190]);
+  facet(210, 252, 330, 172, [255, 226, 190]);
+  facet(450, 244, 560, 188, [255, 226, 190]);
+  facet(680, 256, 790, 206, [255, 226, 190]);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
   for (const [px, py] of [[110, 196], [330, 172], [560, 188], [790, 206]]) {
     ctx.beginPath();
     ctx.moveTo(px - 20, py + 22); ctx.lineTo(px, py); ctx.lineTo(px + 20, py + 22);
     ctx.lineTo(px + 8, py + 15); ctx.lineTo(px, py + 22); ctx.lineTo(px - 9, py + 14);
     ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(160,190,225,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(px, py); ctx.lineTo(px + 20, py + 22); ctx.lineTo(px + 8, py + 15); ctx.lineTo(px, py + 22);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
   }
+  // Atmospheric haze where the range meets the water
+  const haze = ctx.createLinearGradient(0, waterY - 74, 0, waterY);
+  haze.addColorStop(0, rgb(pal.skyLow, 0));
+  haze.addColorStop(1, rgb(pal.skyLow, 0.42));
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, waterY - 74, W, 74);
   ctx.fillStyle = rgb(pal.hillNear);
   ctx.beginPath();
   ctx.moveTo(0, waterY);
@@ -462,6 +537,33 @@ export function paintCove(ctx, g, t) {
     ctx.lineTo(rx + 40, VIEW.stripY);
     ctx.closePath(); ctx.fill();
   }
+  // Distant fish silhouettes drifting deep, for depth behind the locals
+  ctx.fillStyle = 'rgba(10,44,70,0.34)';
+  for (let i = 0; i < 7; i++) {
+    const fx = 360 + ((i * 173 + t * (7 + i * 1.6)) % 560);
+    const fy = 452 + (i % 4) * 46 + Math.sin(t * 0.8 + i * 2.1) * 6;
+    const fl = 34 + (i % 3) * 13;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, fl / 2, fl * 0.19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(fx - fl / 2, fy);
+    ctx.lineTo(fx - fl * 0.78, fy - fl * 0.24);
+    ctx.lineTo(fx - fl * 0.78, fy + fl * 0.24);
+    ctx.closePath(); ctx.fill();
+  }
+  // Caustic light webbing on the upper water, shimmering with the clock
+  ctx.strokeStyle = 'rgba(190,240,255,0.16)';
+  ctx.lineWidth = 2;
+  for (let row = 0; row < 5; row++) {
+    const cy = waterY + 30 + row * 34;
+    ctx.beginPath();
+    for (let x = 330; x <= W - 10; x += 18) {
+      const yy = cy + Math.sin(x * 0.045 + t * 1.7 + row * 1.9) * 5;
+      if (x === 330) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
   // Sandy bed, rocks, weed, shells
   ctx.fillStyle = rgb(mixColor(pal.waterDeep, [196, 172, 120], 0.5));
   ctx.beginPath();
@@ -487,8 +589,21 @@ export function paintCove(ctx, g, t) {
   }
   // Ambient fish cruising the cove (the hooked one is drawn separately)
   for (const f of g.ambient) {
-    drawFish(ctx, f.x, f.y + Math.sin(t * 1.6 + f.phase) * 4, f.len, f.dir, f.species, t,
-      { phase: f.phase, wagSpeed: 5, alpha: 0.92 });
+    const fy = f.y + Math.sin(t * 1.6 + f.phase) * 4;
+    // Soft shadow on the bed and depth haze: deeper fish read further away
+    ctx.fillStyle = 'rgba(8,36,58,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(f.x + 6, VIEW.stripY - 2, f.len * 0.42, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const depth = clamp((f.y - 410) / 210, 0, 1);
+    drawFish(ctx, f.x, fy, f.len, f.dir, f.species, t,
+      { phase: f.phase, wagSpeed: 5, alpha: 0.95 - depth * 0.3 });
+    if (depth > 0.25) {
+      ctx.fillStyle = rgb(pal.waterDeep, depth * 0.32);
+      ctx.beginPath();
+      ctx.ellipse(f.x, fy, f.len * 0.52, f.len * 0.23, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   // Bubbles rising
   ctx.fillStyle = 'rgba(230,248,255,0.5)';
@@ -551,7 +666,50 @@ export function paintCove(ctx, g, t) {
     }
     ctx.stroke();
   }
+  // Wobbling reflections: lighthouse stripes and dock posts on the skin
+  for (let i = 0; i < 6; i++) {
+    const ry = waterY + 12 + i * 13;
+    const wob = Math.sin(t * 2.2 + i * 1.6) * 5;
+    ctx.fillStyle = i % 2 ? 'rgba(232,226,212,0.3)' : 'rgba(201,79,66,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(856 + wob, ry, 17 - i * 1.6, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(60,44,30,0.35)';
+  for (const px of [36, 128, 224, 292]) {
+    for (let i = 0; i < 5; i++) {
+      const wob = Math.sin(t * 2.6 + i * 1.4 + px) * 3;
+      ctx.fillRect(px + 2 + wob, waterY + 16 + i * 17, 12, 9);
+    }
+  }
   dock(ctx, g, t, pal);
+  // Foreground reed silhouettes framing the cove, near corners only
+  ctx.strokeStyle = 'rgba(10,42,44,0.82)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const rx = 8 + i * 15;
+    const sway = Math.sin(t * 1.5 + i * 1.2) * 6;
+    ctx.lineWidth = 5.5 - (i % 3);
+    ctx.beginPath();
+    ctx.moveTo(rx, VIEW.stripY + 10);
+    ctx.quadraticCurveTo(rx + sway * 0.4, VIEW.stripY - 62, rx + sway + 8, VIEW.stripY - 112 - (i % 4) * 22);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 7; i++) {
+    const rx = W - 10 - i * 14;
+    const sway = Math.sin(t * 1.4 + i * 1.5) * 6;
+    ctx.lineWidth = 5.5 - (i % 3);
+    ctx.beginPath();
+    ctx.moveTo(rx, VIEW.stripY + 10);
+    ctx.quadraticCurveTo(rx + sway * 0.4, VIEW.stripY - 54, rx + sway - 8, VIEW.stripY - 96 - (i % 4) * 20);
+    ctx.stroke();
+  }
+  // Gentle vignette to seat the scene
+  const vig = ctx.createRadialGradient(W / 2, 360, 300, W / 2, 360, 760);
+  vig.addColorStop(0, 'rgba(6,24,40,0)');
+  vig.addColorStop(1, 'rgba(6,24,40,0.34)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, VIEW.topBar, W, VIEW.stripY - VIEW.topBar);
   return pal;
 }
 

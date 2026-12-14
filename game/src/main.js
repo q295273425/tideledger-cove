@@ -339,10 +339,10 @@ window.addEventListener('keyup', (event) => {
 // Ambient life: cruising fish and rising bubbles, purely decorative.
 function seedAmbient() {
   const locals = SPECIES.filter((s) => s.rarity <= 1);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 7; i++) {
     g.ambient.push({
-      x: rng.range(360, 900), y: rng.range(420, 596),
-      dir: rng.chance(0.5) ? 1 : -1, len: rng.range(48, 98),
+      x: rng.range(360, 900), y: rng.range(428, 592),
+      dir: rng.chance(0.5) ? 1 : -1, len: rng.range(40, 78),
       speed: rng.range(14, 34), phase: rng.range(0, 6.28),
       species: locals[rng.int(0, locals.length - 1)],
     });
@@ -589,7 +589,7 @@ function stageShot(name) {
   g.gear = { rod: 1, line: 1, bait: 1 };
   g.dex = new Set(['minnow', 'perch', 'dace', 'bream', 'pikelet', 'trout', 'koi']);
   if (name === 'cover') {
-    g.hour = 17.65; g.weather = WEATHERS[0]; g.spot = 'channel'; g.tab = 'log';
+    g.hour = 18.05; g.weather = WEATHERS[0]; g.spot = 'channel'; g.tab = 'log';
     g.coins = 214; g.soldToday = 86; g.catchToday = 7;
     g.creel = [entry('perch', 1.1), entry('trout', 1.8), entry('bream', 2.2), entry('koi', 2.4)];
     g.log = [
@@ -598,11 +598,13 @@ function stageShot(name) {
       { time: '17:10', text: 'Paper Koi 2.4kg · 289c' },
     ];
     const king = speciesById('king');
-    g.fishOn = { species: king, kg: 4.6, value: 966, struggling: false, telegraph: 0, cycleT: 9, x: 648, y: 322, leap: 0.72 };
+    g.fishOn = { species: king, kg: 5.4, value: 1134, struggling: false, telegraph: 0, cycleT: 9, x: 636, y: 308, leap: 0.72 };
     g.phase = 'reeling'; g.castX = 800; g.tension = 56; g.snapLimit = 125; g.reelProgress = 0.62;
     g.lean = -0.55; g.aimAngle = 0.6; g.rodBend = 0.5;
-    splash(648, VIEW.waterY + 4, 34, 1.25);
-    banner('GILT KINGFISH ON THE LINE!', '4.6 kg of legend — hold steady, ease off the thrash', '#ffd76a', 99, 40);
+    splash(636, VIEW.waterY + 4, 46, 1.45);
+    splash(596, VIEW.waterY + 4, 20, 1.0);
+    sparkle(636, 300, 30);
+    banner('GILT KINGFISH ON THE LINE!', '5.4 kg of legend — hold steady, ease off the thrash', '#ffd76a', 99, 40);
   } else if (name === 'reel') {
     g.hour = 10.4; g.weather = WEATHERS[1]; g.spot = 'reeds'; g.tab = 'spots';
     g.coins = 132; g.soldToday = 44; g.catchToday = 4;

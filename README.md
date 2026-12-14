@@ -15,6 +15,11 @@ tomorrow.
 - **A counted day:** 12 invented species with favourite waters and hours,
   daily weather and market prices, a catch log, a species dex, and a
   ledger that totals sold fish plus creel value — what the day is worth.
+- **Harbour order & hot streak:** each day the harbour orders a named
+  species for bonus coins, and consecutive catches build a streak that
+  fattens every price (+10% per catch past the second) until a fish
+  snaps or shakes free. Trophy-size fish and perfect casts are counted
+  in the day's ledger too.
 - **Tackle shop:** three tiers each of rod (wider band, calmer line), line
   (higher snap limit) and bait (faster bites, rarer fish).
 - **Controls:** mouse hold/release or Space to cast, strike and reel;

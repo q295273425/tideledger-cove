@@ -133,6 +133,8 @@ function paintSpots(ctx, g, box, t) {
     '    plunges — that is the bite!',
     '4  Hold to reel. Ease off while',
     '    the fish thrashes, or snap!',
+    '5  Fill the harbour order and',
+    '    keep your streak burning.',
   ];
   for (const line of steps) {
     text(ctx, line, box.x, y, 15, '#dceef7', 'left', 600);
@@ -159,14 +161,31 @@ function paintLog(ctx, g, box, t) {
   rr(ctx, box.x, y - 6, box.w, 46, 12); ctx.stroke();
   text(ctx, "WHAT THE DAY IS WORTH", box.x + 14, y + 17, 14.5, SAND, 'left', 800);
   text(ctx, `${g.soldToday + g.creelValue}c`, box.x + box.w - 14, y + 17, 30, '#ffd76a', 'right', 800);
-  y += 58;
+  y += 54;
+  // The harbour's daily order, with progress pips
+  if (g.quest) {
+    const q = g.quest;
+    ctx.fillStyle = q.done ? 'rgba(143,227,168,0.18)' : 'rgba(124,196,255,0.14)';
+    rr(ctx, box.x, y, box.w, 52, 12); ctx.fill();
+    ctx.strokeStyle = q.done ? '#8fe3a8' : 'rgba(124,196,255,0.75)'; ctx.lineWidth = 2;
+    rr(ctx, box.x, y, box.w, 52, 12); ctx.stroke();
+    drawFish(ctx, box.x + 32, y + 26, 54, 1, q.species, t, { wagSpeed: 3 });
+    text(ctx, q.done ? 'ORDER FILLED ✓' : "TODAY'S HARBOUR ORDER", box.x + 66, y + 16, 13, q.done ? '#8fe3a8' : '#7cc4ff', 'left', 800);
+    text(ctx, `${q.need}× ${q.species.name}`, box.x + 66, y + 37, 16.5, CREAM, 'left', 800);
+    text(ctx, `${q.reward}c`, box.x + box.w - 14, y + 20, 20, '#ffd76a', 'right', 800);
+    for (let i = 0; i < q.need; i++) {
+      ctx.fillStyle = i < q.have ? '#8fe3a8' : 'rgba(255,255,255,0.22)';
+      ctx.beginPath(); ctx.arc(box.x + box.w - 20 - i * 18, y + 40, 5.5, 0, Math.PI * 2); ctx.fill();
+    }
+    y += 62;
+  }
   heading(ctx, 'CREEL — COUNTED CATCH', box.x, y);
   y += 28;
   if (g.creel.length === 0) {
     text(ctx, 'Empty. The cove is waiting…', box.x, y + 6, 15.5, '#a8c8da', 'left', 600);
     y += 34;
   } else {
-    const shown = g.creel.slice(-5).reverse();
+    const shown = g.creel.slice(-4).reverse();
     for (const entry of shown) {
       drawFish(ctx, box.x + 30, y + 8, 52, 1, entry.species, t, { wagSpeed: 2 });
       text(ctx, entry.species.name, box.x + 64, y, 16, CREAM, 'left', 800);
@@ -174,15 +193,15 @@ function paintLog(ctx, g, box, t) {
       text(ctx, `${entry.value}c`, box.x + box.w, y + 9, 18, '#ffd76a', 'right', 800);
       y += 37;
     }
-    if (g.creel.length > 5) {
-      text(ctx, `…and ${g.creel.length - 5} more below them`, box.x, y + 2, 13.5, '#a8c8da', 'left', 600);
+    if (g.creel.length > 4) {
+      text(ctx, `…and ${g.creel.length - 4} more below them`, box.x, y + 2, 13.5, '#a8c8da', 'left', 600);
       y += 24;
     }
   }
   y += 6;
   heading(ctx, 'CATCH LOG', box.x, y);
   y += 28;
-  for (const entry of g.log.slice(-4).reverse()) {
+  for (const entry of g.log.slice(-3).reverse()) {
     text(ctx, entry.time, box.x, y, 14, SAND, 'left', 800);
     text(ctx, entry.text, box.x + 52, y, 14.5, '#dceef7', 'left', 600);
     y += 21;
@@ -280,6 +299,13 @@ export function paintStrip(ctx, g, t) {
   ctx.fillStyle = 'rgba(242,212,146,0.65)';
   ctx.fillRect(0, y, w, 2);
   text(ctx, g.hint, 18, y + 18, 19, CREAM, 'left', 800);
+  if (g.streak >= 2) {
+    const bonus = g.streak >= 3 ? ` · +${Math.min(50, (g.streak - 2) * 10)}% value` : ' · next catch pays bonus';
+    text(ctx, `🔥 STREAK ×${g.streak}${bonus}`, w - 228, y + 18, 15.5, '#ff9d5c', 'right', 800);
+  } else if (g.quest && !g.quest.done && g.phase !== 'title') {
+    text(ctx, `Order: ${g.quest.have}/${g.quest.need} ${g.quest.species.name} · ${g.quest.reward}c`,
+      w - 228, y + 18, 14.5, '#7cc4ff', 'right', 800);
+  }
   const mx = 18, mw = 560;
   const bar = (label, rowY, frac, gradientStops, rightLabel, rightColor) => {
     text(ctx, label, mx, rowY, 12, SAND, 'left', 800);
@@ -373,8 +399,9 @@ export function paintTitle(ctx, g, t) {
     '🪝  Click the instant the bobber plunges',
     '🐟  Reel steady, ease off while the fish thrashes',
     '📒  The ledger counts every fish and every coin',
+    '🧾  Fill the harbour order, keep the streak hot',
   ];
-  lines.forEach((line, i) => text(ctx, line, cx, card.y + 254 + i * 30, 16.5, '#dceef7', 'center', 700));
+  lines.forEach((line, i) => text(ctx, line, cx, card.y + 248 + i * 28, 16.5, '#dceef7', 'center', 700));
   text(ctx, 'Mouse or Space · 1/2/3 spots · L log · B shop · M mute', cx, card.y + 392, 14, '#a8c8da', 'center', 600);
 }
 
@@ -398,9 +425,15 @@ export function paintCaught(ctx, g, t) {
   ctx.restore();
   drawFish(ctx, cx, card.y + 128, 250, 1, fish.species, t, { wagSpeed: 7 });
   outlinedText(ctx, fish.species.name, cx, card.y + 208, 36, CREAM);
-  text(ctx, `${rare.label} · ${fish.kg.toFixed(1)} kg · worth ${fish.value}c`, cx, card.y + 242, 19, rare.color, 'center', 800);
-  text(ctx, `“${fish.species.blurb}”`, cx, card.y + 272, 15.5, '#c4dcea', 'center', 600);
-  text(ctx, `Catch today: ${g.catchToday} fish · creel now worth ${g.creelValue}c`, cx, card.y + 306, 16.5, SAND, 'center', 800);
+  const stars = '★'.repeat(fish.species.rarity + 1) + '☆'.repeat(3 - fish.species.rarity);
+  text(ctx, `${stars}  ${rare.label}${fish.trophy ? ' · 🏆 TROPHY SIZE' : ''} · ${fish.kg.toFixed(1)} kg · worth ${fish.value}c`,
+    cx, card.y + 242, 18, rare.color, 'center', 800);
+  text(ctx, `“${fish.species.blurb}”`, cx, card.y + 270, 15.5, '#c4dcea', 'center', 600);
+  const extras = [];
+  if (fish.streakBonus) extras.push(`streak bonus +${fish.streakBonus}c`);
+  if (fish.questNote) extras.push(fish.questNote);
+  if (extras.length) text(ctx, extras.join('  ·  '), cx, card.y + 294, 15.5, '#8fe3a8', 'center', 800);
+  text(ctx, `Catch today: ${g.catchToday} fish${g.streak >= 2 ? ` · 🔥 streak ×${g.streak}` : ''} · creel worth ${g.creelValue}c`, cx, card.y + 318, 16, SAND, 'center', 800);
   text(ctx, 'Click or press Space to keep fishing', cx, card.y + 338, 14.5, '#a8c8da', 'center', 600);
 }
 
@@ -415,13 +448,15 @@ export function paintSummary(ctx, g, t) {
     [`Still in the creel (${g.creel.length})`, `${g.creelValue}c`],
     ['Best fish', g.bestToday ? `${g.bestToday.species.name} · ${g.bestToday.kg.toFixed(1)} kg` : '—'],
     ['Species found so far', `${g.dex.size} / ${SPECIES.length}`],
+    ['Harbour order', g.quest ? (g.quest.done ? `filled ✓ +${g.quest.reward}c` : `${g.quest.have}/${g.quest.need} ${g.quest.species.name}`) : '—'],
+    ['Best streak · perfect casts', `×${g.bestStreak} · ${g.perfectCasts}`],
     ['Coins in pocket', `${g.coins}c`],
   ];
-  let y = card.y + 128;
+  let y = card.y + 122;
   for (const [label, value] of rows) {
-    text(ctx, label, card.x + 56, y, 18, '#dceef7', 'left', 600);
-    text(ctx, value, card.x + card.w - 56, y, 19, CREAM, 'right', 800);
-    y += 36;
+    text(ctx, label, card.x + 56, y, 17.5, '#dceef7', 'left', 600);
+    text(ctx, value, card.x + card.w - 56, y, 18.5, CREAM, 'right', 800);
+    y += 32;
   }
   ctx.fillStyle = 'rgba(242,212,146,0.16)';
   rr(ctx, card.x + 40, y - 8, card.w - 80, 54, 13); ctx.fill();

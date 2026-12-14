@@ -26,7 +26,13 @@ the day was worth before dusk.
 6. **Sell and upgrade.** The harbour shop buys the creel at today's
    market prices and sells rod/line/bait tiers that visibly change the
    cast band, snap limit, bite rate and rarity table.
-7. **Dusk ends the day** at 20:00 with a ledger summary; tomorrow brings
+7. **Order and streak.** The harbour posts a daily order (a named
+   species, a count, bonus coins on delivery) shown in the ledger
+   panel. Consecutive catches build a streak: from the third fish,
+   each catch earns +10% value per streak step (capped +50%); a snap
+   or shake-free breaks it. Trophy-size fish (top of the weight range)
+   and perfect casts are tallied for the day summary.
+8. **Dusk ends the day** at 20:00 with a ledger summary; tomorrow brings
    new weather (sun/cloud/rain/wind, each with bite and rarity effects)
    and new per-species prices.
 

@@ -49,7 +49,7 @@ export function paintTopBar(ctx, g, t) {
   x += pill(ctx, x, 8, `DAY ${g.day} · ${g.weather.name.toUpperCase()}`, clockText(g.hour), 'rgba(140,200,230,0.8)') + 10;
   x += pill(ctx, x, 8, 'COINS', `${g.coins}c`, 'rgba(255,215,106,0.9)') + 10;
   x += pill(ctx, x, 8, 'CATCH TODAY', `${g.catchToday} fish`, 'rgba(143,227,168,0.9)') + 10;
-  pill(ctx, x, 8, "DAY'S WORTH", `${g.soldToday + g.creelValue}c`, 'rgba(246,184,208,0.9)');
+  pill(ctx, x, 8, "DAY'S WORTH", `${g.soldToday + g.creelValue + (g.questEarnedToday || 0)}c`, 'rgba(246,184,208,0.9)');
   // Mute button, top right
   const mx = VIEW.W - 56, my = 8;
   ctx.fillStyle = 'rgba(8,32,50,0.78)';
@@ -133,8 +133,7 @@ function paintSpots(ctx, g, box, t) {
     '    plunges — that is the bite!',
     '4  Hold to reel. Ease off while',
     '    the fish thrashes, or snap!',
-    '5  Fill the harbour order and',
-    '    keep your streak burning.',
+    '5  Fill the order, keep streaks hot.',
   ];
   for (const line of steps) {
     text(ctx, line, box.x, y, 15, '#dceef7', 'left', 600);
@@ -160,7 +159,7 @@ function paintLog(ctx, g, box, t) {
   ctx.strokeStyle = '#f2d492'; ctx.lineWidth = 2;
   rr(ctx, box.x, y - 6, box.w, 46, 12); ctx.stroke();
   text(ctx, "WHAT THE DAY IS WORTH", box.x + 14, y + 17, 14.5, SAND, 'left', 800);
-  text(ctx, `${g.soldToday + g.creelValue}c`, box.x + box.w - 14, y + 17, 30, '#ffd76a', 'right', 800);
+  text(ctx, `${g.soldToday + g.creelValue + (g.questEarnedToday || 0)}c`, box.x + box.w - 14, y + 17, 30, '#ffd76a', 'right', 800);
   y += 54;
   // The harbour's daily order, with progress pips
   if (g.quest) {
@@ -175,7 +174,7 @@ function paintLog(ctx, g, box, t) {
     text(ctx, `${q.reward}c`, box.x + box.w - 14, y + 20, 20, '#ffd76a', 'right', 800);
     for (let i = 0; i < q.need; i++) {
       ctx.fillStyle = i < q.have ? '#8fe3a8' : 'rgba(255,255,255,0.22)';
-      ctx.beginPath(); ctx.arc(box.x + box.w - 20 - i * 18, y + 40, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(box.x + box.w - 20 - (q.need - 1 - i) * 18, y + 40, 5.5, 0, Math.PI * 2); ctx.fill();
     }
     y += 62;
   }
@@ -271,7 +270,7 @@ function paintShop(ctx, g, box, t) {
   }
   heading(ctx, "TODAY'S MARKET (per kg)", box.x, y + 2);
   y += 32;
-  const ranked = [...SPECIES].sort((a, b) => g.prices[b.id] - g.prices[a.id]).slice(0, 6);
+  const ranked = [...SPECIES].sort((a, b) => b.price * g.prices[b.id] - a.price * g.prices[a.id]).slice(0, 6);
   for (const sp of ranked) {
     const price = Math.round(sp.price * g.prices[sp.id]);
     const swing = g.prices[sp.id];
@@ -300,7 +299,7 @@ export function paintStrip(ctx, g, t) {
   ctx.fillRect(0, y, w, 2);
   text(ctx, g.hint, 18, y + 18, 19, CREAM, 'left', 800);
   if (g.streak >= 2) {
-    const bonus = g.streak >= 3 ? ` · +${Math.min(50, (g.streak - 2) * 10)}% value` : ' · next catch pays bonus';
+    const bonus = ` · next catch +${Math.min(50, (g.streak - 1) * 10)}%`;
     text(ctx, `🔥 STREAK ×${g.streak}${bonus}`, w - 228, y + 18, 15.5, '#ff9d5c', 'right', 800);
   } else if (g.quest && !g.quest.done && g.phase !== 'title') {
     text(ctx, `Order: ${g.quest.have}/${g.quest.need} ${g.quest.species.name} · ${g.quest.reward}c`,
@@ -430,7 +429,8 @@ export function paintCaught(ctx, g, t) {
     cx, card.y + 242, 18, rare.color, 'center', 800);
   text(ctx, `“${fish.species.blurb}”`, cx, card.y + 270, 15.5, '#c4dcea', 'center', 600);
   const extras = [];
-  if (fish.streakBonus) extras.push(`streak bonus +${fish.streakBonus}c`);
+  if (fish.trophyBonus) extras.push(`trophy +${fish.trophyBonus}c`);
+  if (fish.streakBonus) extras.push(`streak +${fish.streakBonus}c`);
   if (fish.questNote) extras.push(fish.questNote);
   if (extras.length) text(ctx, extras.join('  ·  '), cx, card.y + 294, 15.5, '#8fe3a8', 'center', 800);
   text(ctx, `Catch today: ${g.catchToday} fish${g.streak >= 2 ? ` · 🔥 streak ×${g.streak}` : ''} · creel worth ${g.creelValue}c`, cx, card.y + 318, 16, SAND, 'center', 800);
@@ -463,7 +463,7 @@ export function paintSummary(ctx, g, t) {
   ctx.strokeStyle = '#f2d492'; ctx.lineWidth = 2;
   rr(ctx, card.x + 40, y - 8, card.w - 80, 54, 13); ctx.stroke();
   text(ctx, "WHAT THE DAY WAS WORTH", card.x + 60, y + 19, 16, SAND, 'left', 800);
-  text(ctx, `${g.soldToday + g.creelValue}c`, card.x + card.w - 60, y + 19, 34, '#ffd76a', 'right', 800);
+  text(ctx, `${g.soldToday + g.creelValue + (g.questEarnedToday || 0)}c`, card.x + card.w - 60, y + 19, 34, '#ffd76a', 'right', 800);
   text(ctx, 'Unsold fish keep overnight. Tomorrow: new weather, new prices.', cx, y + 72, 14.5, '#a8c8da', 'center', 600);
 }
 

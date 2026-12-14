@@ -30,7 +30,7 @@ const g = {
   grip: { x: 214, y: 258 }, aimAngle: 0.78, lean: 0, rodBend: 0, rodTip: { x: 330, y: 140 },
   lineEnd: null, hits: [], ambient: [], bubbles: [], particles: [], floaters: [],
   muted: false, shake: 0, reelTickT: 0, strainT: 0,
-  quest: null, streak: 0, bestStreak: 0, perfectCasts: 0,
+  quest: null, questEarnedToday: 0, streak: 0, bestStreak: 0, perfectCasts: 0,
 };
 
 // The harbour's daily order: a named species, a count, and coins on delivery.
@@ -186,9 +186,11 @@ function landFish() {
   // A hot streak fattens the price: +10% per catch past the second, capped.
   g.streak += 1;
   g.bestStreak = Math.max(g.bestStreak, g.streak);
+  const trophy = fish.kg >= fish.species.kg[0] + (fish.species.kg[1] - fish.species.kg[0]) * 0.82;
+  const trophyBonus = trophy ? Math.round(fish.value * 0.25) : 0;
+  fish.value += trophyBonus;
   const streakBonus = g.streak >= 3 ? Math.round(fish.value * Math.min(0.5, 0.1 * (g.streak - 2))) : 0;
   fish.value += streakBonus;
-  const trophy = fish.kg >= fish.species.kg[0] + (fish.species.kg[1] - fish.species.kg[0]) * 0.82;
   g.creel.push({ species: fish.species, kg: fish.kg, value: fish.value });
   g.catchToday += 1;
   if (!g.bestToday || fish.value > g.bestToday.value) g.bestToday = { species: fish.species, kg: fish.kg, value: fish.value };
@@ -199,6 +201,7 @@ function landFish() {
     if (g.quest.have >= g.quest.need) {
       g.quest.done = true;
       g.coins += g.quest.reward;
+      g.questEarnedToday += g.quest.reward;
       questNote = `Order filled! +${g.quest.reward}c`;
       addLog(`Harbour order filled: +${g.quest.reward}c`);
     } else {
@@ -206,7 +209,7 @@ function landFish() {
     }
   }
   syncCreel();
-  g.lastCatch = { species: fish.species, kg: fish.kg, value: fish.value, isNew, trophy, streakBonus, questNote };
+  g.lastCatch = { species: fish.species, kg: fish.kg, value: fish.value, isNew, trophy, trophyBonus, streakBonus, questNote };
   g.fishOn = null;
   g.phase = 'caught';
   g.tab = 'log';
@@ -217,7 +220,7 @@ function landFish() {
   audio.caught(fish.species.rarity);
   audio.splash(true);
   floater(470, 196, `+1 catch · ${fish.value}c`, '#ffd76a', 27);
-  if (g.streak >= 3) floater(470, 232, `Streak ×${g.streak} · +${streakBonus}c bonus`, '#ff9d5c', 22);
+  if (streakBonus > 0) floater(470, 232, `Streak ×${g.streak} · +${streakBonus}c bonus`, '#ff9d5c', 22);
   if (questNote) floater(470, 264, questNote, '#8fe3a8', 22);
 }
 
@@ -275,7 +278,7 @@ function endDay() {
   g.phase = 'summary';
   g.tab = 'log';
   audio.bell();
-  addLog(`Day ${g.day} worth ${g.soldToday + g.creelValue}c`);
+  addLog(`Day ${g.day} worth ${g.soldToday + g.creelValue + g.questEarnedToday}c`);
 }
 
 function nextDay() {
@@ -285,7 +288,9 @@ function nextDay() {
   g.catchToday = 0;
   g.bestToday = null;
   g.streak = 0;
+  g.bestStreak = 0;
   g.perfectCasts = 0;
+  g.questEarnedToday = 0;
   g.phase = 'idle';
   rollWeather();
   rollPrices();
@@ -299,7 +304,7 @@ function press() {
   audio.unlock();
   if (g.phase === 'title') {
     g.phase = 'idle';
-    banner('DAY 1', `${g.weather.name} — ${g.weather.note}`, '#ffd76a', 2.2, 46);
+    banner('DAY 1', `${g.weather.name} — order: ${g.quest.need}× ${g.quest.species.name} (${g.quest.reward}c)`, '#ffd76a', 2.6, 46);
   } else if (g.phase === 'idle') {
     g.phase = 'charging';
     g.power = 0;
@@ -611,12 +616,12 @@ function render() {
     ctx.restore();
   }
   // Danger vignette: the frame itself strains as the line nears its limit
-  if (g.phase === 'reeling' && g.tension > g.snapLimit * 0.78) {
-    const danger = clamp((g.tension / g.snapLimit - 0.78) / 0.22, 0, 1);
+  if (g.phase === 'reeling' && g.tension > g.snapLimit * 0.65) {
+    const danger = clamp((g.tension / g.snapLimit - 0.65) / 0.35, 0, 1);
     const pulse = 0.65 + Math.sin(now * 11) * 0.35;
     const edge = ctx.createRadialGradient(462, 360, 270, 462, 360, 720);
     edge.addColorStop(0, 'rgba(255,60,40,0)');
-    edge.addColorStop(1, `rgba(255,60,40,${0.42 * danger * pulse})`);
+    edge.addColorStop(1, `rgba(255,60,40,${0.55 * danger * pulse})`);
     ctx.fillStyle = edge;
     ctx.fillRect(0, VIEW.topBar, VIEW.panelX, VIEW.stripY - VIEW.topBar);
   }
@@ -694,17 +699,19 @@ function stageShot(name) {
     g.aimAngle = 0.66;
     banner('HARBOUR SHOP', 'Sell the creel, buy the tackle, chase the legend', '#ffd76a', 99, 38);
   } else if (name === 'caught') {
-    g.hour = 17.2; g.weather = WEATHERS[0]; g.spot = 'reeds'; g.tab = 'log';
-    g.coins = 504; g.soldToday = 132; g.catchToday = 8; g.streak = 5; g.bestStreak = 5;
-    g.quest = { species: speciesById('koi'), need: 2, have: 2, reward: 320, done: true };
-    g.creel = [entry('perch', 1.1), entry('trout', 1.8), entry('koi', 2.4), entry('koi', 3.4)];
+    g.hour = 17.18; g.weather = WEATHERS[0]; g.spot = 'reeds'; g.tab = 'log';
+    g.coins = 184; g.soldToday = 132; g.catchToday = 8; g.streak = 5; g.bestStreak = 5;
+    g.quest = { species: speciesById('koi'), need: 2, have: 1, reward: 320, done: false };
+    const prizeKoi = entry('koi', 3.4);
+    prizeKoi.value = 615; // 410 base + 103 trophy + 102 streak, as landFish prices it
+    g.creel = [entry('perch', 1.1), entry('trout', 1.8), entry('bream', 2.2), prizeKoi];
     g.log = [
       { time: '16:25', text: 'Sold 3 fish for 132c' },
-      { time: '16:58', text: 'Paper Koi 2.4kg · 289c' },
-      { time: '17:12', text: 'Harbour order filled: +320c' },
+      { time: '16:58', text: 'Ember Trout 1.8kg · 94c' },
+      { time: '17:10', text: 'Paper Koi 3.4kg · 615c' },
     ];
     g.dex.delete('koi');
-    g.lastCatch = { ...entry('koi', 3.4), isNew: true, trophy: true, streakBonus: 98, questNote: 'Order filled! +320c' };
+    g.lastCatch = { ...prizeKoi, isNew: true, trophy: true, trophyBonus: 103, streakBonus: 102, questNote: 'Order: 1/2 Paper Koi' };
     g.phase = 'caught';
     sparkle(462, 300, 30);
   }

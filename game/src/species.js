@@ -13,7 +13,7 @@ export const SPECIES = [
   { id: 'koi',      name: 'Paper Koi',       rarity: 2, kg: [1.2, 3.8],  price: 96,  fight: 0.5,  spots: ['reeds', 'shallows'], hours: [10, 15], body: [248, 240, 226], belly: [255, 252, 244], fin: [238, 120, 84],  pattern: 'patches', blurb: 'Someone\'s escaped garden poem.' },
   { id: 'sturgeon', name: 'Ledger Sturgeon', rarity: 2, kg: [3.5, 9.0],  price: 84,  fight: 0.85, spots: ['channel'], hours: [6, 9], body: [104, 116, 128], belly: [214, 220, 224], fin: [72, 84, 98],    pattern: 'bands',  blurb: 'Old enough to owe the cove money.' },
   { id: 'moonfish', name: 'Moonmoth Fish',   rarity: 3, kg: [0.6, 1.8],  price: 180, fight: 0.66, spots: ['channel', 'reeds'], hours: [18, 20], body: [196, 210, 248], belly: [244, 248, 255], fin: [140, 160, 230], pattern: 'stripe', blurb: 'Only surfaces when the light goes.' },
-  { id: 'king',     name: 'Gilt Kingfish',   rarity: 3, kg: [2.5, 7.0],  price: 210, fight: 0.95, spots: ['channel'], hours: [11, 14], body: [250, 196, 60],  belly: [255, 240, 196], fin: [214, 140, 36],  pattern: 'scales', blurb: 'The cove\'s crown, briefly rented.' },
+  { id: 'king',     name: 'Gilt Kingfish',   rarity: 3, kg: [2.5, 7.0],  price: 210, fight: 0.95, spots: ['channel'], hours: [15, 19], body: [250, 196, 60],  belly: [255, 240, 196], fin: [214, 140, 36],  pattern: 'scales', blurb: 'The cove\'s crown, briefly rented.' },
   { id: 'ghost',    name: 'Widow\'s Ghost',  rarity: 3, kg: [1.0, 3.0],  price: 260, fight: 0.8,  spots: ['reeds', 'channel'], hours: [18, 20], body: [226, 232, 240], belly: [250, 252, 255], fin: [168, 184, 206], pattern: 'plain',  blurb: 'Pale as a held breath. Priceless-ish.' },
 ];
 
